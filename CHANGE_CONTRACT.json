@@ -1,11 +1,42 @@
 {
   "status": "verified",
-  "intent": "Run the checks-only Windows workflow on the exact GitHub main commit and report its verdict.",
+  "intent": "Sign just the pinned private Rust 126 candidate metadata, keeping its installer bytes on the Windows build PC.",
   "changeType": "feature",
-  "risk": "low",
+  "risk": "medium",
   "releaseImpact": "none",
-  "rollback": "Revert the checker command, tests and checks-only workflow on main.",
+  "rollback": "Disable the signing-only branch. No production release, installer transfer or rollout is started.",
   "requestReview": {
+    "impact": "none",
+    "reason": "This commit adds a manual signer workflow with one checkout and no hosted runtime or fleet network requests. It does not call GitHub release endpoints or alter product polling."
+  },
+  "regressionReview": {
+    "kind": "non-regression",
+    "reason": "New private digest-only candidate signing option using the existing canonical manifest. Production updater code is unchanged."
+  },
+  "outcomes": [
+    {
+      "id": "rust126-pinned-digest-signing",
+      "acceptance": "A read-only owner-dispatched job signs only the exact unforced 126 manifest and returns it encrypted, with the verified candidate EXEs kept local.",
+      "proofLevel": "automated-runtime",
+      "boundaries": [
+        "immutable candidate hashes",
+        "canonical role and architecture signatures",
+        "private failure-closed return",
+        "no release upload"
+      ],
+      "contractTests": [
+        "tools/rust126-signer/sign-fixed-manifest.test.mjs"
+      ],
+      "verification": "The Ed25519 fixture passes all fixed role and architecture checks. Local sign mode rejects an unapproved runner before reaching the signing key. The exact installer sizes and hashes were read from three successfully verified x86 packages. Actual operating signing is pending the exact owner-dispatched Actions run."
+    }
+  ],
+  "beforeRust126SignerStatus": "verified",
+  "beforeRust126SignerIntent": "Run the checks-only Windows workflow on the exact GitHub main commit and report its verdict.",
+  "beforeRust126SignerChangeType": "feature",
+  "beforeRust126SignerRisk": "low",
+  "beforeRust126SignerReleaseImpact": "none",
+  "beforeRust126SignerRollback": "Revert the checker command, tests and checks-only workflow on main.",
+  "beforeRust126SignerRequestReview": {
     "impact": "changed",
     "reason": "The developer-triggered checker dispatches the Windows test workflow once and polls only the returned run. No product or fleet traffic is added.",
     "assumptions": "One developer, up to two explicit invocations per day, one main ref read, at most 60 status reads and one job read per invocation. No startup or reconnect polling outside an invocation.",
@@ -27,11 +58,11 @@
       "aether-link-app/scripts/verify-windows-check.test.mjs"
     ]
   },
-  "regressionReview": {
+  "beforeRust126SignerRegressionReview": {
     "kind": "non-regression",
     "reason": "Adds a developer verification entry point to the existing main source. No product runtime edit."
   },
-  "outcomes": [
+  "beforeRust126SignerOutcomes": [
     {
       "id": "windows-check-command",
       "acceptance": "The checker starts only the Windows verification workflow for clean main source and reports OK only from its matching hosted job and successful required steps.",
