@@ -1,0 +1,73 @@
+name: Verify WonRemote on Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact main commit to verify
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-windows-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  verify-windows:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: aether-link-app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          # The signed manifest test loads the actual legacy reader from Git history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify requested main commit
+        env:
+          REQUESTED_SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          if ($env:GITHUB_REF -cne 'refs/heads/main' -or
+              $env:REQUESTED_SOURCE_SHA -cnotmatch '^[a-f0-9]{40}$' -or
+              $env:REQUESTED_SOURCE_SHA -cne $env:GITHUB_SHA) {
+            throw 'The Windows check requires the requested main commit.'
+          }
+          $checkedOut = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $checkedOut -cne $env:REQUESTED_SOURCE_SHA) {
+            throw 'The checked-out commit differs from the requested main commit.'
+          }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: aether-link-app/package-lock.json
+
+      - name: Install Windows test dependencies
+        run: npm ci
+
+      - name: Verify source and previous-version update rules
+        run: |
+          node --test scripts/verify-windows-check.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx vitest run --maxWorkers=1 src/agent/productionUpdateMetadata.test.ts src/agent/productionInstallerUpdate.test.ts src/agent/agentUpdateHandoffBroker.test.ts src/domain/updateManifestScript.test.ts src/domain/webrtcFrameAssembly.test.ts src/firebase/agentPeerConnection.test.ts
+
+      - name: Verify protected Windows replacement and Viewer rollback
+        run: |
+          npx vitest run --maxWorkers=1 scripts/package-agent-file-update.test.js -t 'Windows filesystem fixture|stages exactly current resources'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:update-e2e
+
+      - name: Install test Chromium
+        run: npx playwright install chromium
+
+      - name: Verify first picture and legacy frames in Chromium
+        run: npx vitest run src/viewerDeviceRefresh.test.ts -t 'reports a picture only after image decoding and resets on reconnect|requires a complete initial or resized picture while preserving incremental updates|records recent connection only after a real picture'
