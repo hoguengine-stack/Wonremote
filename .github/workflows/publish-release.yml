@@ -1,0 +1,50 @@
+name: Sign protected WonRemote compatibility 124 digests
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact signer-only commit
+        required: true
+        type: string
+      plan_sha:
+        description: Exact unsigned plan SHA-256
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sign-protected-compat124-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    if: github.repository_id == '1136941328' && github.ref == 'refs/heads/codex/sign-wonremote-compat124-digests-3088557c15e11a36c2dc89ed2539df90' && github.actor_id == '246740147' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Verify exact signer input
+        env:
+          APPROVED_COMMIT: ${{ inputs.source_sha }}
+          APPROVED_PLAN: ${{ inputs.plan_sha }}
+        run: |
+          test "$APPROVED_COMMIT" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$APPROVED_COMMIT"
+          test "$APPROVED_PLAN" = 'fc3cb407d25064c5e77de045a9803d4ee44e64a5e8ba14403e582df15baee1ff'
+          printf '%s  %s\n' "$APPROVED_PLAN" tools/compat124-signer/sha256-signing-plan.json | sha256sum --check
+          node --check tools/compat124-signer/sign-fixed-124.mjs
+      - name: Encrypt operating signature for local candidate
+        env:
+          APPROVED_COMMIT: ${{ inputs.source_sha }}
+          APPROVED_PLAN: ${{ inputs.plan_sha }}
+          WONREMOTE_UPDATE_MANIFEST_PRIVATE_KEY: ${{ secrets.WONREMOTE_UPDATE_MANIFEST_PRIVATE_KEY }}
+        run: node tools/compat124-signer/sign-fixed-124.mjs sign
