@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   sign:
-    if: github.repository_id == '1136941328' && github.ref == 'refs/heads/codex/sign-wonremote-compat124-digests-3088557c15e11a36c2dc89ed2539df90' && github.actor_id == '246740147' && github.run_attempt == 1
+    if: github.repository_id == '1136941328' && github.ref == 'refs/heads/codex/sign-wonremote-compat124-digests-b1c634fe7c167ae5d36762b87440c9c3' && github.actor_id == '246740147' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -39,7 +39,7 @@ jobs:
         run: |
           test "$APPROVED_COMMIT" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$APPROVED_COMMIT"
-          test "$APPROVED_PLAN" = 'fc3cb407d25064c5e77de045a9803d4ee44e64a5e8ba14403e582df15baee1ff'
+          test "$APPROVED_PLAN" = 'ac237c054877e718cefd7bc27fb3666922aefb496961cf104c094913b6f8381a'
           printf '%s  %s\n' "$APPROVED_PLAN" tools/compat124-signer/sha256-signing-plan.json | sha256sum --check
           node --check tools/compat124-signer/sign-fixed-124.mjs
       - name: Encrypt operating signature for local candidate
