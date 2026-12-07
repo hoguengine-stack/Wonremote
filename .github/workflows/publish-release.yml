@@ -1,0 +1,54 @@
+name: Sign pinned Rust 126 manifest only
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact signing code and digest plan commit
+        required: true
+        type: string
+      plan_sha:
+        description: Exact unsigned digest plan hash
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    if: github.repository_id == '1136941328' && startsWith(github.ref, 'refs/heads/codex/sign-rust126-digests-') && github.actor_id == '246740147' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Read the previously published signer at its immutable commit
+        uses: actions/checkout@v4
+        with:
+          ref: 25a81f0d8df81a49432f3ba4cb2e74d47856aea1
+          path: approved-signer
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/rust126-signer/sign-fixed-manifest.mjs
+            /tools/rust126-signer/sign-fixed-manifest.test.mjs
+            /aether-link-app/src/domain/updateManifest.ts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify the exact signer and fixed manifest format
+        env:
+          APPROVED_COMMIT: ${{ inputs.source_sha }}
+        run: |
+          test "$APPROVED_COMMIT" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$APPROVED_COMMIT"
+          test "$(git -C approved-signer rev-parse HEAD)" = "25a81f0d8df81a49432f3ba4cb2e74d47856aea1"
+          node --experimental-strip-types --test approved-signer/tools/rust126-signer/sign-fixed-manifest.test.mjs
+      - name: Sign exact candidate digests and encrypt the manifest for the build host
+        env:
+          APPROVED_PLAN: ${{ inputs.plan_sha }}
+          WONREMOTE_UPDATE_MANIFEST_PRIVATE_KEY: ${{ secrets.WONREMOTE_UPDATE_MANIFEST_PRIVATE_KEY }}
+        run: node --experimental-strip-types approved-signer/tools/rust126-signer/sign-fixed-manifest.mjs sign tools/rust126-signer
