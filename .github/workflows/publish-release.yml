@@ -1,4 +1,4 @@
-name: Sign pinned Rust 126 manifest only
+name: Sign pinned Rust 127 manifest only
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   sign:
-    if: github.repository_id == '1136941328' && startsWith(github.ref, 'refs/heads/codex/sign-rust126-digests-') && github.actor_id == '246740147' && github.run_attempt == 1
+    if: github.repository_id == '1136941328' && startsWith(github.ref, 'refs/heads/codex/sign-rust127-digests-') && github.actor_id == '246740147' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -46,6 +46,31 @@ jobs:
           test "$APPROVED_COMMIT" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$APPROVED_COMMIT"
           test "$(git -C approved-signer rev-parse HEAD)" = "25a81f0d8df81a49432f3ba4cb2e74d47856aea1"
+          cd approved-signer
+          node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const signer = 'tools/rust126-signer/sign-fixed-manifest.mjs';
+          const test = 'tools/rust126-signer/sign-fixed-manifest.test.mjs';
+          writeFileSync(signer, readFileSync(signer, 'utf8')
+            .replace("const version = '0.1.126'", "const version = '0.1.127'")
+            .replace('sign-rust126-digests-', 'sign-rust127-digests-')
+            .replace('SIGNED_RUST126_ENVELOPE', 'SIGNED_RUST127_ENVELOPE')
+            .replace('Pinned 126 signing stopped', 'Pinned 127 signing stopped'));
+          writeFileSync(test, readFileSync(test, 'utf8')
+            .replace('0.1.126', '0.1.127')
+            .replace('  assert.equal(manifest.forceUpdate, false);', `  assert.equal(manifest.forceUpdate, false);
+            assert.equal(manifest.version, '0.1.127');
+            const names = ['WonRemote-Viewer-Setup.exe', 'WonRemote-Agent-Setup.exe', 'WonRemote-Agent-Update.exe'];`)
+            .replace('      const input =', `      assert.equal(asset.name, names[index]);
+                assert.equal(asset.url, 'https://github.com/hoguengine-stack/Wonremote/releases/download/v0.1.127/' + names[index]);
+                const input =`));
+          NODE
+          sha256sum --check --strict <<'HASHES'
+          b967975cef5e0781c102eb502e5e20fd4857adc9d620daa7e7796be4f973b34e  tools/rust126-signer/sign-fixed-manifest.mjs
+          e824a3cf32c63de75becbe646ec66d8f8bc7699260d5d7bd341ea8b857dc4a7e  tools/rust126-signer/sign-fixed-manifest.test.mjs
+          4b7a4b7c402522b72c4de12fcc7d3099b5f3b484e0e18c421cdd383db19bcf7c  aether-link-app/src/domain/updateManifest.ts
+          HASHES
+          cd ..
           node --experimental-strip-types --test approved-signer/tools/rust126-signer/sign-fixed-manifest.test.mjs
       - name: Sign exact candidate digests and encrypt the manifest for the build host
         env:
