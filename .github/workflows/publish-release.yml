@@ -1,4 +1,4 @@
-name: Sign pinned Rust 128 manifest only
+name: Sign pinned Rust 129 manifest only
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   sign:
-    if: github.repository_id == '1136941328' && startsWith(github.ref, 'refs/heads/codex/sign-rust128-digests-') && github.actor_id == '246740147' && github.run_attempt == 1
+    if: github.repository_id == '1136941328' && startsWith(github.ref, 'refs/heads/codex/sign-rust129-digests-') && github.actor_id == '246740147' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -52,22 +52,22 @@ jobs:
           const signer = 'tools/rust126-signer/sign-fixed-manifest.mjs';
           const test = 'tools/rust126-signer/sign-fixed-manifest.test.mjs';
           writeFileSync(signer, readFileSync(signer, 'utf8')
-            .replace("const version = '0.1.126'", "const version = '0.1.128'")
-            .replace('sign-rust126-digests-', 'sign-rust128-digests-')
-            .replace('SIGNED_RUST126_ENVELOPE', 'SIGNED_RUST128_ENVELOPE')
-            .replace('Pinned 126 signing stopped', 'Pinned 128 signing stopped'));
+            .replace("const version = '0.1.126'", "const version = '0.1.129'")
+            .replace('sign-rust126-digests-', 'sign-rust129-digests-')
+            .replace('SIGNED_RUST126_ENVELOPE', 'SIGNED_RUST129_ENVELOPE')
+            .replace('Pinned 126 signing stopped', 'Pinned 129 signing stopped'));
           writeFileSync(test, readFileSync(test, 'utf8')
-            .replace('0.1.126', '0.1.128')
+            .replace('0.1.126', '0.1.129')
             .replace('  assert.equal(manifest.forceUpdate, false);', `  assert.equal(manifest.forceUpdate, false);
-            assert.equal(manifest.version, '0.1.128');
+            assert.equal(manifest.version, '0.1.129');
             const names = ['WonRemote-Viewer-Setup.exe', 'WonRemote-Agent-Setup.exe', 'WonRemote-Agent-Update.exe'];`)
             .replace('      const input =', `      assert.equal(asset.name, names[index]);
-                assert.equal(asset.url, 'https://github.com/hoguengine-stack/Wonremote/releases/download/v0.1.128/' + names[index]);
+                assert.equal(asset.url, 'https://github.com/hoguengine-stack/Wonremote/releases/download/v0.1.129/' + names[index]);
                 const input =`));
           NODE
           sha256sum --check --strict <<'HASHES'
-          6b4e6a179bb119b2f48d469420eda1ed9b7d927a82e024a91d481a0a8f5f4a0c  tools/rust126-signer/sign-fixed-manifest.mjs
-          6da6d38911fa650859bb655f97d8c3de2daf9070dc93b41b8fe385b55607ee99  tools/rust126-signer/sign-fixed-manifest.test.mjs
+          da4c79d3853c973cf79fc35287d6e7cc6e85b6986708b303336b2a2d01bd30d5  tools/rust126-signer/sign-fixed-manifest.mjs
+          ad1df0f703dcbe2b7e82d3b3f5737dc5fc0d7ec10f9405695f8028b63e5a9f80  tools/rust126-signer/sign-fixed-manifest.test.mjs
           4b7a4b7c402522b72c4de12fcc7d3099b5f3b484e0e18c421cdd383db19bcf7c  aether-link-app/src/domain/updateManifest.ts
           HASHES
           cd ..
