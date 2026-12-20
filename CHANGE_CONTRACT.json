@@ -1,68 +1,101 @@
 {
   "status": "verified",
-  "intent": "Run the checks-only Windows workflow on the exact GitHub main commit and report its verdict.",
+  "intent": "Bind a protected GitHub approval request to the existing signed Windows 0.1.127 files and the exact predecessor.",
   "changeType": "feature",
-  "risk": "low",
+  "risk": "high",
   "releaseImpact": "none",
-  "rollback": "Revert the checker command, tests and checks-only workflow on main.",
+  "rollback": "Cancel the pending review and revert the approval workflow. This job cannot change releases or device settings.",
   "requestReview": {
-    "impact": "changed",
-    "reason": "The developer-triggered checker dispatches the Windows test workflow once and polls only the returned run. No product or fleet traffic is added.",
-    "assumptions": "One developer, up to two explicit invocations per day, one main ref read, at most 60 status reads and one job read per invocation. No startup or reconnect polling outside an invocation.",
-    "dailyBudget": {
-      "clients": 1,
-      "readsPerClient": 124,
-      "writesPerClient": 2,
-      "maxReads": 124,
-      "maxWrites": 2
-    },
-    "checks": {
-      "idle": "The CLI performs no reads or writes before invocation or after finishing.",
-      "rerender": "No UI timer or subscription. Resume reads only the existing run and its jobs.",
-      "concurrency": "Each invocation follows its returned run ID and attempt. The job serializes requests for the same SHA.",
-      "failure": "Missing dispatch result, wrong commit or run, skipped steps and failed status stop without another POST.",
-      "cleanup": "Polling stops after success, terminal failure or at most 60 status reads."
-    },
-    "contractTests": [
-      "aether-link-app/scripts/verify-windows-check.test.mjs"
-    ]
+    "impact": "none",
+    "reason": "Manual Actions review of supplied local hashes. No device, Viewer, database or scheduled requests."
   },
   "regressionReview": {
     "kind": "non-regression",
-    "reason": "Adds a developer verification entry point to the existing main source. No product runtime edit."
+    "reason": "New explicit stable publication review for a previously signed candidate. No product runtime changes."
   },
   "outcomes": [
     {
-      "id": "windows-check-command",
-      "acceptance": "The checker starts only the Windows verification workflow for clean main source and reports OK only from its matching hosted job and successful required steps.",
+      "id": "stable-127-approval-request",
+      "acceptance": "Only the exact predecessor and the four approved digests on main can enter protected review. No automatic build or publication.",
       "boundaries": [
-        "developer CLI",
-        "GitHub dispatch and run/attempt identity",
-        "Windows job and required steps",
-        "terminal verdict"
+        "GitHub workflow_dispatch",
+        "Repository and main SHA",
+        "Digest list",
+        "wonremote-agent-publication required reviewers"
       ],
       "proofLevel": "automated-runtime",
       "contractTests": [
-        "aether-link-app/scripts/verify-windows-check.test.mjs"
+        "aether-link-app/scripts/stable-127.test.mjs"
       ],
-      "verification": "13 focused Node tests passed including the exact dispatched run and attempt, dirty source, wrong commit, unexpected workflow, failed or skipped Windows steps and bounded status reads. The npm command refused dirty source before dispatch."
-    },
-    {
-      "id": "windows-check-only-main",
-      "acceptance": "main contains the manual Windows workflow that exercises update compatibility and recovery without producing or releasing installers.",
-      "boundaries": [
-        "GitHub main",
-        "manual verification workflow",
-        "Windows filesystem and Chromium fixtures",
-        "deployment exclusion"
-      ],
-      "proofLevel": "automated-runtime",
-      "contractTests": [
-        "aether-link-app/scripts/verify-windows-check.test.mjs"
-      ],
-      "verification": "The workflow references tests present on main, requires the requested clean main SHA, and declares only read permission. Source inspection verified that manual tests have no signing, publishing, upload or deployment steps. The existing release workflow permits build on a main push only for a release-prefixed commit. Hosted runtime proof is tracked in windowsCheckMainDelivery."
+      "verification": "Two focused Node tests executed the workflow identification body, matched all four signed file digests and rejected unrelated and repeated requests. This change only registers the approval entry point. No publication or live approval is claimed."
     }
   ],
+  "previousWindowsCheck": {
+    "status": "verified",
+    "intent": "Run the checks-only Windows workflow on the exact GitHub main commit and report its verdict.",
+    "changeType": "feature",
+    "risk": "low",
+    "releaseImpact": "none",
+    "rollback": "Revert the checker command, tests and checks-only workflow on main.",
+    "requestReview": {
+      "impact": "changed",
+      "reason": "The developer-triggered checker dispatches the Windows test workflow once and polls only the returned run. No product or fleet traffic is added.",
+      "assumptions": "One developer, up to two explicit invocations per day, one main ref read, at most 60 status reads and one job read per invocation. No startup or reconnect polling outside an invocation.",
+      "dailyBudget": {
+        "clients": 1,
+        "readsPerClient": 124,
+        "writesPerClient": 2,
+        "maxReads": 124,
+        "maxWrites": 2
+      },
+      "checks": {
+        "idle": "The CLI performs no reads or writes before invocation or after finishing.",
+        "rerender": "No UI timer or subscription. Resume reads only the existing run and its jobs.",
+        "concurrency": "Each invocation follows its returned run ID and attempt. The job serializes requests for the same SHA.",
+        "failure": "Missing dispatch result, wrong commit or run, skipped steps and failed status stop without another POST.",
+        "cleanup": "Polling stops after success, terminal failure or at most 60 status reads."
+      },
+      "contractTests": [
+        "aether-link-app/scripts/verify-windows-check.test.mjs"
+      ]
+    },
+    "regressionReview": {
+      "kind": "non-regression",
+      "reason": "Adds a developer verification entry point to the existing main source. No product runtime edit."
+    },
+    "outcomes": [
+      {
+        "id": "windows-check-command",
+        "acceptance": "The checker starts only the Windows verification workflow for clean main source and reports OK only from its matching hosted job and successful required steps.",
+        "boundaries": [
+          "developer CLI",
+          "GitHub dispatch and run/attempt identity",
+          "Windows job and required steps",
+          "terminal verdict"
+        ],
+        "proofLevel": "automated-runtime",
+        "contractTests": [
+          "aether-link-app/scripts/verify-windows-check.test.mjs"
+        ],
+        "verification": "13 focused Node tests passed including the exact dispatched run and attempt, dirty source, wrong commit, unexpected workflow, failed or skipped Windows steps and bounded status reads. The npm command refused dirty source before dispatch."
+      },
+      {
+        "id": "windows-check-only-main",
+        "acceptance": "main contains the manual Windows workflow that exercises update compatibility and recovery without producing or releasing installers.",
+        "boundaries": [
+          "GitHub main",
+          "manual verification workflow",
+          "Windows filesystem and Chromium fixtures",
+          "deployment exclusion"
+        ],
+        "proofLevel": "automated-runtime",
+        "contractTests": [
+          "aether-link-app/scripts/verify-windows-check.test.mjs"
+        ],
+        "verification": "The workflow references tests present on main, requires the requested clean main SHA, and declares only read permission. Source inspection verified that manual tests have no signing, publishing, upload or deployment steps. The existing release workflow permits build on a main push only for a release-prefixed commit. Hosted runtime proof is tracked in windowsCheckMainDelivery."
+      }
+    ]
+  },
   "windowsCheckMainDelivery": {
     "scope": "Push only the checker source to main, then use it to run the exact hosted Windows job. Production release, signing and device installation are outside this request.",
     "hostedResult": "Pending until this workflow is on main. The exact run URL and verdict are reported from the checker after push."

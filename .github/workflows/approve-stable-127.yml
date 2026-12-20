@@ -1,0 +1,61 @@
+name: Review signed Windows 0.1.127 for stable delivery
+run-name: Stable v0.1.127 ${{ inputs.manifest }}
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        required: true
+        type: string
+      previous:
+        required: true
+        type: string
+      manifest:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: wonremote-public-release
+  cancel-in-progress: false
+jobs:
+  identify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Identify the four files for stable delivery
+        env:
+          REQUESTED: ${{ inputs.source_sha }}
+          PREVIOUS: ${{ inputs.previous }}
+          MANIFEST: ${{ inputs.manifest }}
+        shell: node {0}
+        run: |
+          const e=process.env;
+          if(e.GITHUB_REPOSITORY_ID!=="1136941328" || e.GITHUB_ACTOR_ID!=="246740147" ||
+             e.GITHUB_REF!=="refs/heads/main" || e.GITHUB_RUN_ATTEMPT!=="1" ||
+             e.GITHUB_EVENT_NAME!=="workflow_dispatch" || !/^[a-f0-9]{40}$/.test(e.REQUESTED) ||
+             e.GITHUB_SHA!==e.REQUESTED ||
+             e.PREVIOUS!=="336e60850dd7239df5fa6631b7f52d30b17b5d8bd46fbb9e3b15b203ba8f0ba9" ||
+             e.MANIFEST!=="606faa61ca99d5a2171417a50895cc7d374a5b1dec8a4bf01a54100627b7f5d3")
+            throw Error("Unexpected publication request");
+          const pins=[
+            "6845290335140f49de28b4cdb69865208488d35726b065125482d0f6b885af88  WonRemote-Agent-Setup.exe",
+            "884f23f954c2479e42889461933ac52e5ab3f02bb24c9715296b156b7c75e3ee  WonRemote-Agent-Update.exe",
+            "2bfbcadb944eca7b5393d5a70214ba34cb0fb36ab7315bd89d74d7cd513b57e0  WonRemote-Viewer-Setup.exe",
+            e.MANIFEST+"  wonremote-update-manifest.json"
+          ].join("\n");
+          console.log(pins);
+          if(e.GITHUB_ACTIONS==="true") process.getBuiltinModule("node:fs").writeFileSync("SHA256SUMS",pins+"\n",{flag:"wx"});
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wonremote-stable-v0.1.127-${{ inputs.manifest }}
+          path: SHA256SUMS
+          if-no-files-found: error
+          retention-days: 3
+  approve-stable-publication:
+    needs: identify
+    runs-on: ubuntu-latest
+    environment: wonremote-agent-publication
+    steps:
+      - name: Record reviewer authorization for v0.1.127 as latest
+        run: echo "Review recorded. This job has no write permissions."
