@@ -1,6 +1,6 @@
 {
   "status": "verified",
-  "intent": "Bind a protected GitHub approval request to the existing signed Windows 0.1.127 files and the exact predecessor.",
+  "intent": "Protect an explicit non-latest v0.1.128 trial without altering the public stable channel.",
   "changeType": "feature",
   "risk": "high",
   "releaseImpact": "none",
@@ -11,11 +11,11 @@
   },
   "regressionReview": {
     "kind": "non-regression",
-    "reason": "New explicit stable publication review for a previously signed candidate. No product runtime changes."
+    "reason": "Separate trial review, keeping the established stable review and Windows files unchanged."
   },
   "outcomes": [
     {
-      "id": "stable-127-approval-request",
+      "id": "fixed-128-approval-request",
       "acceptance": "Only the exact predecessor and the four approved digests on main can enter protected review. No automatic build or publication.",
       "boundaries": [
         "GitHub workflow_dispatch",
@@ -25,11 +25,44 @@
       ],
       "proofLevel": "automated-runtime",
       "contractTests": [
-        "aether-link-app/scripts/stable-127.test.mjs"
+        "aether-link-app/scripts/fixed-128.test.mjs"
       ],
-      "verification": "Two focused Node tests executed the workflow identification body, matched all four signed file digests and rejected unrelated and repeated requests. This change only registers the approval entry point. No publication or live approval is claimed."
+      "verification": "The two focused tests ran the identification step, compared the four approved digests, and rejected different repositories, refs, actors, commits, prior manifests, repeated attempts and different candidate manifests. This review entry point has no release or production permissions."
     }
   ],
+  "previousStableReview": {
+    "status": "verified",
+    "intent": "Bind a protected GitHub approval request to the existing signed Windows 0.1.127 files and the exact predecessor.",
+    "changeType": "feature",
+    "risk": "high",
+    "releaseImpact": "none",
+    "rollback": "Cancel the pending review and revert the approval workflow. This job cannot change releases or device settings.",
+    "requestReview": {
+      "impact": "none",
+      "reason": "Manual Actions review of supplied local hashes. No device, Viewer, database or scheduled requests."
+    },
+    "regressionReview": {
+      "kind": "non-regression",
+      "reason": "New explicit stable publication review for a previously signed candidate. No product runtime changes."
+    },
+    "outcomes": [
+      {
+        "id": "stable-127-approval-request",
+        "acceptance": "Only the exact predecessor and the four approved digests on main can enter protected review. No automatic build or publication.",
+        "boundaries": [
+          "GitHub workflow_dispatch",
+          "Repository and main SHA",
+          "Digest list",
+          "wonremote-agent-publication required reviewers"
+        ],
+        "proofLevel": "automated-runtime",
+        "contractTests": [
+          "aether-link-app/scripts/stable-127.test.mjs"
+        ],
+        "verification": "Two focused Node tests executed the workflow identification body, matched all four signed file digests and rejected unrelated and repeated requests. This change only registers the approval entry point. No publication or live approval is claimed."
+      }
+    ]
+  },
   "previousWindowsCheck": {
     "status": "verified",
     "intent": "Run the checks-only Windows workflow on the exact GitHub main commit and report its verdict.",
