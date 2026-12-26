@@ -1,0 +1,70 @@
+name: Review signed Windows 0.1.129 for stable delivery
+run-name: Stable v0.1.129 ${{ inputs.manifest }}
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Approved public main commit
+        required: true
+        type: string
+      previous:
+        description: Current stable 127 manifest SHA-256
+        required: true
+        type: string
+      prerelease:
+        description: Retained fixed 128 manifest SHA-256
+        required: true
+        type: string
+      manifest:
+        description: Signed 129 manifest SHA-256
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: wonremote-public-release
+  cancel-in-progress: false
+jobs:
+  identify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Identify the four signed files for stable delivery
+        env:
+          REQUESTED: ${{ inputs.source_sha }}
+          PREVIOUS: ${{ inputs.previous }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          MANIFEST: ${{ inputs.manifest }}
+        shell: node {0}
+        run: |
+          const e=process.env;
+          if(e.GITHUB_REPOSITORY_ID!=="1136941328" || e.GITHUB_ACTOR_ID!=="246740147" ||
+             e.GITHUB_TRIGGERING_ACTOR!==e.GITHUB_ACTOR || e.GITHUB_EVENT_NAME!=="workflow_dispatch" ||
+             e.GITHUB_REF!=="refs/heads/main" || e.GITHUB_RUN_ATTEMPT!=="1" ||
+             !/^[a-f0-9]{40}$/.test(e.REQUESTED) || e.GITHUB_SHA!==e.REQUESTED ||
+             e.PREVIOUS!=="606faa61ca99d5a2171417a50895cc7d374a5b1dec8a4bf01a54100627b7f5d3" ||
+             e.PRERELEASE!=="b080dc956872661d1ecea7ddfa9e6c29de6e9277a4f4390eb3203ec150b419b7" ||
+             e.MANIFEST!=="61ac9b57db016d4ee3d673c9d44bc0d43855762e8fe002b6352d0a91dbff34e6")
+            throw Error("Unexpected publication request");
+          const pins=[
+            "23fccd6cca94911560249504a6c4874837c9fc754d9f4eeea31e9c73091b73bf  WonRemote-Agent-Setup.exe",
+            "198fcceee72c2695ecf98a8096c18063aadbbf50c97c97c913708abab0a480e6  WonRemote-Agent-Update.exe",
+            "c55b5bc83a914f067db8eb7effe122592828bbb0b44724e1c68d37d9ee61e9fd  WonRemote-Viewer-Setup.exe",
+            e.MANIFEST+"  wonremote-update-manifest.json"
+          ].join("\n")+"\n";
+          console.log(pins);
+          if(e.GITHUB_ACTIONS==="true") process.getBuiltinModule("node:fs").writeFileSync("SHA256SUMS",pins,{flag:"wx"});
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wonremote-stable-v0.1.129-${{ inputs.manifest }}
+          path: SHA256SUMS
+          if-no-files-found: error
+          retention-days: 3
+  approve-stable-publication:
+    needs: identify
+    runs-on: ubuntu-latest
+    environment: wonremote-agent-publication
+    steps:
+      - name: Record reviewer authorization for v0.1.129 as latest
+        run: echo "Review recorded. This job has no write permissions."
